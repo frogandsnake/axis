@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数轴标记工具</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cline x1='10' y1='32' x2='54' y2='32' stroke='white' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ef4444'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f6f8;
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 20px;
+  }
+  .card {
+    width: 100%;
+    max-width: 720px;
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 12px 36px rgba(0,0,0,.1);
+  }
+  h3 { font-size: 20px; margin-bottom: 18px; color: #1f2937; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  #numInput {
+    width: 220px;
+    max-width: 100%;
+    padding: 10px 12px;
+    font-size: 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    outline: none;
+  }
+  #numInput:focus { border-color: #2563eb; }
+  button {
+    padding: 10px 18px;
+    font-size: 16px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: filter .1s;
+  }
+  button:active { filter: brightness(.9); }
+  #okBtn { background: #2563eb; color: #fff; }
+  #clearBtn { background: #e5e7eb; color: #374151; }
+  .canvas-wrap { width: 100%; height: 180px; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .hint { margin-top: 10px; font-size: 13px; color: #6b7280; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h3>数轴标记</h3>
+    <div class="controls">
+      <input id="numInput" type="text" inputmode="decimal" placeholder="输入数字，例如：3.5、-2">
+      <button id="okBtn">确认</button>
+      <button id="clearBtn">清除</button>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="axisCanvas"></canvas>
+    </div>
+    <p class="hint">数轴范围：-10 ～ 10，支持负数和小数。</p>
+  </div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('axisCanvas');
+  const ctx = canvas.getContext('2d');
+  const input = document.getElementById('numInput');
+  const RANGE = 10;
+  let markValue = null;
+
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    drawAxis();
+  }
+
+  function drawAxis() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const centerY = h / 2;
+    const padX = w * 0.07;              // 左右留白，避免两端数字被裁切
+    const innerW = w - padX * 2;
+    const scale = innerW / (RANGE * 2);
+    const tickLen = h * 0.07;
+
+    // 轴线
+    ctx.beginPath();
+    ctx.moveTo(padX, centerY);
+    ctx.lineTo(w - padX, centerY);
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = Math.max(2, w * 0.004);
+    ctx.stroke();
+
+    // 刻度与数字
+    const fontSize = Math.max(12, w * 0.028);
+    ctx.font = fontSize + 'px sans-serif';
+    ctx.fillStyle = '#333';
+    ctx.textAlign = 'center';
+    for (let i = -RANGE; i <= RANGE; i++) {
+      const x = w / 2 + i * scale;
+      ctx.beginPath();
+      ctx.moveTo(x, centerY - tickLen);
+      ctx.lineTo(x, centerY + tickLen);
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = Math.max(1, w * 0.002);
+      ctx.stroke();
+      ctx.fillText(String(i), x, centerY + tickLen + fontSize * 1.1);
+    }
+
+    // 标记点
+    if (markValue !== null && markValue >= -RANGE && markValue <= RANGE) {
+      const mx = w / 2 + markValue * scale;
+      ctx.beginPath();
+      ctx.arc(mx, centerY, Math.max(7, w * 0.014), 0, Math.PI * 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(mx, centerY, Math.max(3, w * 0.006), 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+    }
+  }
+
+  function confirm() {
+    const val = parseFloat(input.value);
+    if (isNaN(val)) {
+      alert('请输入有效的数字');
+      return;
+    }
+    markValue = val;
+    drawAxis();
+  }
+
+  function clear() {
+    markValue = null;
+    input.value = '';
+    drawAxis();
+  }
+
+  document.getElementById('okBtn').addEventListener('click', confirm);
+  document.getElementById('clearBtn').addEventListener('click', clear);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') confirm();
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+})();
+</script>
+</body>
+</html>
